@@ -1,6 +1,8 @@
 import { ArrowUp, ArrowUpRight, Mail, Phone, MapPin, Linkedin } from "lucide-react";
-import { Button } from "./ui/button";
+import { Link } from "react-router-dom";
 import { Logo } from "./SiteHeader";
+import { WhatsAppIcon } from "./WhatsAppCta";
+import { WHATSAPP_URL } from "@/data/leadsphere";
 
 interface SiteFooterProps {
   onContact?: () => void;
@@ -37,17 +39,17 @@ export function SiteFooter({ onContact }: SiteFooterProps) {
           <div className="footer-links">
             <div>
               <h3>COMPANY</h3>
-              <a href="/about">About Us</a>
-              <a href="/#services">Services</a>
-              <a href="/portfolio">Portfolio</a>
-              <a href="/#process">Our Approach</a>
+              <Link to="/about">About Us</Link>
+              <Link to="/services">Services</Link>
+              <Link to="/portfolio">Portfolio</Link>
+              <Link to="/process">Our Approach</Link>
             </div>
 
             <div>
               <h3>RESOURCES</h3>
-              <a href="/#dashboard">Command Center</a>
-              <a href="/#results">Results &amp; ROI</a>
-              <a href="/contact">Contact &amp; SLA</a>
+              <Link to="/#cases">Case Studies</Link>
+              <Link to="/#faq">FAQs</Link>
+              <Link to="/contact">Contact &amp; SLA</Link>
             </div>
 
             <div>
@@ -57,6 +59,9 @@ export function SiteFooter({ onContact }: SiteFooterProps) {
               </a>
               <a href="tel:+919821751538">
                 <Phone size={14} /> +91 9821751538
+              </a>
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                <WhatsAppIcon size={14} /> WhatsApp Chat <ArrowUpRight size={12} />
               </a>
               <a
                 href="https://www.linkedin.com/in/amitk1"
@@ -74,7 +79,13 @@ export function SiteFooter({ onContact }: SiteFooterProps) {
           <span>
             ENGINEERED FOR IMPACT <span className="footer-star">✳</span>
           </span>
-          <a href="#home" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}>
+          <a
+            href="#top"
+            onClick={(event) => {
+              event.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          >
             Back to top <ArrowUp size={14} />
           </a>
         </div>

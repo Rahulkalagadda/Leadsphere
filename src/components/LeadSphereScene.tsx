@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Vector3 } from "three";
+import { MorphingInfinity } from "@/components/morphing-infinity";
 
 export function LeadSphereScene() {
   const mount = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
     const element = mount.current;
@@ -98,6 +100,7 @@ export function LeadSphereScene() {
         renderer.render(scene, camera);
       };
       animate();
+      setReady(true);
       cleanup = () => {
         cancelAnimationFrame(frame);
         observer.disconnect();
@@ -116,5 +119,13 @@ export function LeadSphereScene() {
     return () => { disposed = true; cleanup(); };
   }, []);
 
-  return <div ref={mount} className="sphere-canvas" aria-hidden="true" />;
+  return (
+    <div ref={mount} className="sphere-canvas" aria-hidden="true">
+      {!ready && (
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <MorphingInfinity className="size-16 text-primary/70" />
+        </div>
+      )}
+    </div>
+  );
 }

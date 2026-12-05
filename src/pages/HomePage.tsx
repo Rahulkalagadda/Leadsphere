@@ -1,17 +1,30 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, ArrowUp, BarChart3, Check, ChevronDown, CircleDot, Command, Crosshair, DatabaseZap, ExternalLink, Gauge, Layers3, Linkedin, Mail, MapPin, Menu, MousePointer2, Phone, Plus, Radar, Send, Target, TrendingUp, Workflow, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ArrowUp, Check, ExternalLink, Linkedin, Mail, MapPin, Menu, Phone, Send, Workflow, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { FaqAccordion } from "@/components/FaqAccordion";
 import { LeadSphereScene } from "@/components/LeadSphereScene";
+import { MobileNavDrawer, type MobileNavItem } from "@/components/SiteHeader";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { WhatsAppIcon } from "@/components/WhatsAppCta";
+import {
+  caseHighlights,
+  companyMission,
+  processSteps,
+  services,
+  valuePropositions,
+  WHATSAPP_URL,
+  whyPartnerPoints,
+} from "@/data/leadsphere";
 
 
 const nav = [
   ["Home", "#home"],
   ["About", "/about"],
-  ["Services", "#services"],
+  ["Services", "/services"],
   ["Portfolio", "/portfolio"],
-  ["Process", "#process"],
+  ["Process", "/process"],
   ["Contact", "/contact"],
 ] as const;
 
@@ -38,38 +51,13 @@ function SectionHeading({ eyebrow, title, accent, description, light = false }: 
   return <div className={`section-heading reveal ${light ? "section-heading-light" : ""}`}><div className="eyebrow"><span className="eyebrow-line" />{eyebrow}</div><h2>{title}{accent && <><br /><span>{accent}</span></>}</h2>{description && <p>{description}</p>}</div>;
 }
 
-function Counter({ value, suffix = "", prefix = "", decimals = 0 }: { value: number; suffix?: string; prefix?: string; decimals?: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [amount, setAmount] = useState(0);
-  const reduced = useReducedMotion();
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let frame = 0;
-    const obs = new IntersectionObserver(([entry]) => {
-      if (!entry?.isIntersecting) return;
-      obs.disconnect();
-      if (reduced) { setAmount(value); return; }
-      const start = performance.now();
-      const tick = (time: number) => {
-        const progress = Math.min((time - start) / 1500, 1);
-        setAmount(value * (1 - Math.pow(1 - progress, 3)));
-        if (progress < 1) frame = requestAnimationFrame(tick);
-      };
-      frame = requestAnimationFrame(tick);
-    }, { threshold: 0.25 });
-    obs.observe(el);
-    return () => { obs.disconnect(); cancelAnimationFrame(frame); };
-  }, [value, reduced]);
-  return <span ref={ref}>{prefix}{amount.toFixed(decimals)}{suffix}</span>;
-}
-
 function Navbar({ onContact }: { onContact: () => void }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState("home");
+  const closeMenu = useCallback(() => setOpen(false), []);
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 8);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     const observer = new IntersectionObserver((entries) => {
@@ -77,23 +65,38 @@ function Navbar({ onContact }: { onContact: () => void }) {
       const first = visible[0];
       if (first) setActive(first.target.id);
     }, { rootMargin: "-25% 0px -55% 0px", threshold: [0, 0.1, 0.3] });
-    nav.forEach(([, id]) => { const section = document.getElementById(id); if (section) observer.observe(section); });
+    nav.forEach(([, href]) => {
+      if (!href.startsWith("#")) return;
+      const section = document.getElementById(href.slice(1));
+      if (section) observer.observe(section);
+    });
     return () => { window.removeEventListener("scroll", onScroll); observer.disconnect(); };
   }, []);
+  const mobileItems: MobileNavItem[] = nav.map(([label, href]) => ({
+    label,
+    href,
+    active: href.startsWith("#") && active === href.slice(1),
+  }));
   return (
     <header className={`site-header ${scrolled || open ? "site-header-scrolled" : ""}`}>
       <div className="container nav-inner">
         <Logo />
         <nav className="desktop-nav" aria-label="Main navigation">
-          {nav.map(([label, href]) => (
-            <a
-              key={label}
-              className={`nav-link ${active === (href.startsWith("#") ? href.slice(1) : href) ? "nav-link-active" : ""}`}
-              href={href}
-            >
-              {label}
-            </a>
-          ))}
+          {nav.map(([label, href]) =>
+            href.startsWith("/") ? (
+              <Link key={label} className="nav-link" to={href}>
+                {label}
+              </Link>
+            ) : (
+              <a
+                key={label}
+                className={`nav-link ${active === href.slice(1) ? "nav-link-active" : ""}`}
+                href={href}
+              >
+                {label}
+              </a>
+            ),
+          )}
         </nav>
         <div className="nav-actions">
           <ThemeToggle />
@@ -103,129 +106,364 @@ function Navbar({ onContact }: { onContact: () => void }) {
           <Button
             variant="ghost"
             size="icon"
-            className="menu-toggle"
+            className={`menu-toggle ${open ? "menu-toggle-open" : ""}`}
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
-            onClick={() => setOpen(!open)}
+            aria-controls="mobile-nav-drawer"
+            onClick={() => setOpen((prev) => !prev)}
           >
             {open ? <X /> : <Menu />}
           </Button>
         </div>
       </div>
-      <div className={`mobile-nav ${open ? "mobile-nav-open" : ""}`} aria-hidden={!open}>
-        <nav aria-label="Mobile navigation">
-          {nav.map(([label, href]) => (
-            <a key={label} href={href} onClick={() => setOpen(false)}>
-              {label}
-              <ArrowUpRight size={17} />
-            </a>
-          ))}
-          <div className="flex items-center justify-between pt-4 mt-2 border-t border-border">
-            <span className="text-xs font-semibold text-muted-foreground">Theme</span>
-            <ThemeToggle />
-          </div>
-          <Button
-            variant="brand"
-            className="mt-3 w-full"
-            onClick={() => {
-              setOpen(false);
-              onContact();
-            }}
-          >
-            <ArrowLabel>Book a Strategy Call</ArrowLabel>
-          </Button>
-        </nav>
-      </div>
+      <MobileNavDrawer open={open} onClose={closeMenu} items={mobileItems} onContact={onContact} />
     </header>
   );
 }
 
+const heroPillarStyles = [
+  { posClass: "float-card-a", iconClass: "float-icon-blue", shortTitle: "IT Solutions" },
+  { posClass: "float-card-b", iconClass: "float-icon-violet", shortTitle: "HR Consulting" },
+  { posClass: "float-card-c", iconClass: "float-icon-green", shortTitle: "Learning & Dev" },
+  { posClass: "float-card-d", iconClass: "float-icon-cyan", shortTitle: "Business Consulting" },
+] as const;
+
 function Hero({ onContact }: { onContact: () => void }) {
   const reduced = useReducedMotion();
-  return <section id="home" className="hero"><div className="hero-grid" /><div className="hero-aura" /><div className="container hero-layout"><div className="hero-copy"><motion.div initial={reduced ? false : { opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6 }} className="hero-badge"><span className="badge-pulse" />AI STRATEGY <span className="badge-dot">•</span> ML ENGINEERING <span className="badge-dot">•</span> ENTERPRISE SCALE</motion.div><motion.h1 initial={reduced ? false : { opacity: 0, y: 28 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .8, delay: .1 }}>Your Digital &<br />AI Transformation <span className="gradient-text">Partner.</span></motion.h1><motion.p initial={reduced ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7, delay: .25 }} className="hero-description">LeadSphere AI helps enterprises modernize with practical, measurable AI — from strategy and data to deployed models that move your numbers.</motion.p><motion.div initial={reduced ? false : { opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .7, delay: .35 }} className="hero-actions"><Button variant="brand" className="button-large" onClick={onContact}><ArrowLabel>Start Your Transformation</ArrowLabel></Button><Button variant="brandOutline" className="button-large" asChild><a href="#services">Explore Services <ArrowRight size={17} /></a></Button></motion.div><motion.div initial={reduced ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: .7, delay: .55 }} className="hero-trust"><span className="trust-avatars"><span>L</span><span>S</span><span>AI</span></span><span>Built for ambitious enterprises ready to lead with AI.</span></motion.div></div><motion.div initial={reduced ? false : { opacity: 0, scale: .92 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 1.2, delay: .2 }} className="hero-visual"><LeadSphereScene /><div className="sphere-orbit sphere-orbit-one" /><div className="sphere-orbit sphere-orbit-two" /><div className="float-card float-card-a"><span className="float-icon float-icon-blue"><ArrowUpRight size={15} /></span><span><small>AI MODELS</small><strong>+42 <span className="float-up">↗</span></strong></span></div><div className="float-card float-card-b"><span className="float-icon float-icon-violet"><Target size={15} /></span><span><small>ACCURACY</small><strong>98.7%</strong></span></div><div className="float-card float-card-c"><span className="float-icon float-icon-green"><TrendingUp size={15} /></span><span><small>COST REDUCTION</small><strong>40%</strong></span></div><div className="float-card float-card-d"><span className="tiny-live" /><span>Production Active</span></div><div className="visual-caption"><span className="caption-pulse" /> THE INTELLIGENCE BEHIND TRANSFORMATION <span>— AI 001</span></div></motion.div></div><div className="container hero-bottom"><span>SCROLL TO EXPLORE</span><a href="#about" aria-label="Scroll to About"><ArrowDownRight size={19} /></a><span>01 / 06</span></div></section>;
+  return (
+    <section id="home" className="hero">
+      <div className="hero-grid" />
+      <div className="hero-aura" />
+      <div className="container hero-layout">
+        <div className="hero-copy">
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
+            className="hero-badge"
+          >
+            <span className="badge-pulse" />
+            IT SOLUTIONS <span className="badge-dot">•</span> HR CONSULTING{" "}
+            <span className="badge-dot">•</span> L&amp;D <span className="badge-dot">•</span>{" "}
+            BUSINESS CONSULTING
+          </motion.div>
+          <motion.h1
+            initial={reduced ? false : { opacity: 0, y: 28 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.1 }}
+          >
+            Your Digital &amp;
+            <br />
+            AI Transformation
+            <br />
+            <span className="gradient-text">Partner.</span>
+          </motion.h1>
+          <motion.p
+            initial={reduced ? false : { opacity: 0, y: 18 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.25 }}
+            className="hero-description"
+          >
+            LeadSphere Solutions partners with corporates to bridge operational gaps across IT, HR,
+            Marketing, and Learning &amp; Development — enabling people and technology to thrive
+            together.
+          </motion.p>
+          <motion.div
+            initial={reduced ? false : { opacity: 0, y: 15 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.7, delay: 0.35 }}
+            className="hero-actions"
+          >
+            <Button variant="brand" className="button-large" onClick={onContact}>
+              <ArrowLabel>Start Your Transformation</ArrowLabel>
+            </Button>
+            <Button variant="brandOutline" className="button-large" asChild>
+              <a href="#services">
+                Explore Services <ArrowRight size={17} />
+              </a>
+            </Button>
+          </motion.div>
+        </div>
+
+        <motion.div
+          initial={reduced ? false : { opacity: 0, scale: 0.92 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 1.2, delay: 0.2 }}
+          className="hero-visual"
+        >
+          <div className="hero-sphere-frame">
+            <LeadSphereScene />
+            <div className="sphere-orbit sphere-orbit-one" />
+            <div className="sphere-orbit sphere-orbit-two" />
+          </div>
+          <div className="hero-pillars-grid">
+            {services.map((service, index) => {
+              const Icon = service.icon;
+              const style = heroPillarStyles[index] ?? heroPillarStyles[0];
+              return (
+                <Link
+                  key={service.id}
+                  to={`/services/${service.id}`}
+                  aria-label={`Explore ${service.title}`}
+                  className={`float-card float-pillar ${style.posClass}`}
+                >
+                  <span className={`float-icon ${style.iconClass}`}>
+                    <Icon size={15} strokeWidth={1.8} />
+                  </span>
+                  <span className="float-pillar-copy">
+                    <small>
+                      0{index + 1} · {service.tag}
+                    </small>
+                    <strong className="float-pillar-title">
+                      {style.shortTitle}
+                      <ArrowUpRight size={13} className="float-pillar-arrow" aria-hidden="true" />
+                    </strong>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+          <div className="visual-caption">
+            <span className="caption-pulse" /> THE INTELLIGENCE BEHIND TRANSFORMATION{" "}
+            <span>— AI 001</span>
+          </div>
+        </motion.div>
+      </div>
+    </section>
+  );
 }
 
-function TrustBar() { return <section className="trust-bar" aria-label="Sample client companies"><div className="container"><p>Helping modern enterprises build and scale production AI systems.</p><div className="logo-row">{["NOVA", "VERTEX", "ORBIT", "NEXORA", "PULSE", "ZENITH"].map((name, i) => <span key={name} className={`client-logo client-logo-${i}`}><span className="client-symbol">{["✦", "◈", "◎", "✳", "◒", "◇"][i]}</span>{name}</span>)}</div></div></section>; }
-
-const journey = ["Discover", "Design", "Develop", "Deploy", "Scale"];
-const benefits = [
-  ["Senior ML Practitioners", "Senior engineers and ML practitioners dedicated on every engagement."],
-  ["Vendor-Neutral Systems", "Resilient, future-ready architecture across AWS, Azure, and Google Cloud."],
-  ["Measurable Outcomes", "Every milestone tied directly to your business KPIs and real revenue impact."],
-  ["Enterprise Governance", "Responsible AI by design — bias checks, compliance guardrails, and audit readiness."],
-];
-function About() { return <section id="about" className="section about-section"><div className="container"><div className="about-top"><SectionHeading eyebrow="01 / THE PLATFORM" title="Global Reach." accent="Engineered for Impact." /><p className="section-intro reveal">LeadSphere Solutions was founded in 2025 to bring enterprise-grade AI to organizations ready to lead their industries. Our name says it all — a sphere of influence where data, automation, and human expertise converge to create measurable growth.</p></div><div className="about-grid"><div className="journey-panel reveal"><div className="panel-head"><span className="panel-kicker"><span className="status-dot" /> LIVE FRAMEWORK</span><span className="panel-icon"><Workflow size={19} /></span></div><div className="journey-heading">From raw signals<br />to enterprise impact.</div><div className="journey-list">{journey.map((step, i) => <div className={`journey-step journey-step-${i}`} key={step}><span className="journey-index">0{i + 1}</span><span className="journey-node"><span /></span><span className="journey-label">{step}</span>{i === 4 ? <Check size={17} className="journey-check" /> : <ArrowRight size={15} className="journey-arrow" />}</div>)}</div><div className="journey-footer"><span>YOUR TRANSFORMATION, CONNECTED</span><span>05 STAGES ↗</span></div></div><div className="benefits-list">{benefits.map(([title, description], i) => <div className="benefit reveal" key={title}><span className="benefit-number">0{i + 1}</span><div><h3>{title}</h3><p>{description}</p></div><ArrowUpRight size={19} className="benefit-arrow" /></div>)}</div></div></div></section>; }
-
-const services = [
-  { title: "AI Strategy & Consulting", description: "We assess your operations and design a practical AI roadmap aligned to your business goals — not hype.", icon: Radar },
-  { title: "Custom AI & ML Solutions", description: "From predictive models to generative AI copilots, we build and deploy tailored models that integrate with your stack.", icon: Crosshair },
-  { title: "Process Automation", description: "Automate repetitive workflows with intelligent agents, cutting manual effort and freeing teams for high-value work.", icon: Workflow },
-  { title: "Data Engineering & Analytics", description: "Modern data pipelines, warehouses, and dashboards that turn raw signals into decisions you can act on.", icon: BarChart3 },
-  { title: "Cloud & Modernization", description: "Migrate, refactor, and scale on the cloud with resilient, secure, and future-ready architecture.", icon: Layers3 },
-  { title: "AI Governance & Security", description: "Responsible AI by design — bias checks, compliance, observability, and guardrails that keep you audit-ready.", icon: Gauge },
-];
-function Services() { return <section id="services" className="section services-section"><div className="container"><div className="section-heading-row"><SectionHeading eyebrow="02 / WHAT WE DO" title="End-to-End AI &" accent="Digital Services." /><p className="section-intro reveal">One partner across strategy, engineering, and operations — so your transformation actually ships and lasts.</p></div><div className="services-grid">{services.map(({ title, description, icon: Icon }, i) => <a href="#contact" className="service-card reveal" key={title}><div className="service-card-top"><span>0{i + 1} / 06</span><ArrowUpRight size={18} className="service-top-arrow" /></div><div className="service-icon"><Icon size={28} strokeWidth={1.5} /></div><div><h3>{title}</h3><p>{description}</p></div><div className="service-link">Explore <ArrowRight size={16} /></div></a>)}</div></div></section>; }
-
-const steps = [
-  ["DISCOVER", "Map current systems, data, and bottlenecks to find maximum leverage.", MousePointer2],
-  ["DESIGN", "Architect target solutions — model choice, integrations, and KPI criteria.", Plus],
-  ["DEVELOP", "Build high-throughput pipelines, fine-tune models, and integrate securely.", Target],
-  ["DEPLOY", "Ship to production with automated CI/CD, monitoring, and team enablement.", ArrowUpRight],
-  ["SCALE", "Iterate on outcomes, expand org-wide, and ensure long-term model performance.", TrendingUp],
+const benefitLinks = [
+  { stageIndex: 0, ctaLabel: "Meet our leadership team", to: "/about" },
+  { stageIndex: 2, ctaLabel: "Explore integrated services", to: "/services" },
+  { stageIndex: 1, ctaLabel: "See our delivery process", to: "/process" },
+  { stageIndex: 4, ctaLabel: "Start an engagement", to: "/contact" },
 ] as const;
-function Process() { return <section id="process" className="section process-section"><div className="container"><SectionHeading eyebrow="03 / OUR APPROACH" title="A Proven Path" accent="to Production AI." description="From initial assessment to continuous enterprise scaling, a disciplined engineering framework." /><div className="process-track">{steps.map(([title, description, Icon], i) => <div className="process-step reveal" key={title} style={{ transitionDelay: `${i * 90}ms` }}><div className="process-node"><Icon size={21} strokeWidth={1.6} /></div><span className="process-number">STEP 0{i + 1}</span><h3>{title}</h3><p>{description}</p></div>)}</div></div></section>; }
 
-function Dashboard() {
-  const rows = [
-    ["Enterprise Copilot v2.4", "GCP Vertex", "Production", "99.8% Uptime", "EC"],
-    ["Workflow Agent Pro", "AWS Bedrock", "In progress", "94ms Latency", "WA"],
-    ["Document Parser ML", "Azure AI", "Production", "99.2% Accuracy", "DP"],
-    ["Anomaly Detector", "Self-hosted", "Active", "Real-time", "AD"],
-  ];
-  return <section className="section dashboard-section" id="dashboard"><div className="container"><div className="dashboard-heading"><SectionHeading eyebrow="04 / THE COMMAND CENTER" title="Clarity at Every" accent="Stage of Transformation." description="A connected view of model inference, pipeline throughput, and operational metrics driving your business forward." /><div className="dashboard-heading-side">A smarter way to monitor enterprise AI <ArrowDownRight size={20} /></div></div><div className="dashboard-shell reveal"><div className="dashboard-app"><aside className="dashboard-sidebar"><div className="dashboard-brand"><span className="mini-mark">◉</span> leadsphere<span className="mini-brand-dot">.ai</span></div><div className="sidebar-group-label">WORKSPACE</div><div className="sidebar-item sidebar-item-active"><Gauge size={15} /> Overview</div><div className="sidebar-item"><UsersIcon /> Models <span>24</span></div><div className="sidebar-item"><Layers3 size={15} /> Pipelines</div><div className="sidebar-item"><BarChart3 size={15} /> Analytics</div><div className="sidebar-separator" /><div className="sidebar-group-label">GOVERNANCE</div><div className="sidebar-item"><Workflow size={15} /> Automations</div><div className="sidebar-item"><Command size={15} /> Compliance</div><div className="sidebar-profile"><span className="profile-avatar">LS</span><span>LeadSphere Admin<small>Platform Lead</small></span><ChevronDown size={14} /></div></aside><div className="dashboard-main"><div className="dash-topbar"><span>Overview <span className="dash-breadcrumb">/ Production Ops</span></span><span className="dash-top-right"><span className="dash-live"><span className="status-dot" /> Live telemetry</span><span className="dash-avatar">LS</span></span></div><div className="dash-content"><div className="dash-welcome"><div><span>MONDAY, SEPTEMBER 21</span><h3>Good morning, Team <span>✳</span></h3><p>Here's what's happening across your AI systems today.</p></div><div className="dash-period">Last 30 days <ChevronDown size={13} /></div></div><div className="dash-metrics">{[["Active AI Agents", "12,840", "+18.6%", CircleDot], ["Workflows Processed", "84,260", "+24.4%", Target], ["Automation Rate", "82.8%", "+14.2%", TrendingUp], ["Cost Saved", "₹48.6L", "+34.8%", DatabaseZap]].map(([label, value, growth, Icon]) => { const I = Icon as typeof CircleDot; return <div className="dash-metric" key={label as string}><div className="metric-top"><span>{label as string}</span><I size={15} /></div><strong>{value as string}</strong><small><span>{growth as string}</span> vs. last month</small></div>; })}</div><div className="dash-charts"><div className="dash-chart-card conversion-chart"><div className="chart-header"><div><h4>Model throughput</h4><span>Inference requests over time</span></div><span className="chart-menu">•••</span></div><div className="chart-plot"><div className="chart-y"><span>100k</span><span>75k</span><span>50k</span><span>25k</span><span>0</span></div><div className="chart-canvas"><div className="chart-gridlines"><i /><i /><i /><i /><i /></div><svg viewBox="0 0 600 170" preserveAspectRatio="none" aria-label="Rising model throughput line chart" role="img"><defs><linearGradient id="chartFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-blue)" stopOpacity=".16"/><stop offset="100%" stopColor="var(--chart-blue)" stopOpacity="0"/></linearGradient></defs><path className="chart-area" d="M0 146 C30 138 50 153 74 127 S122 135 155 116 S202 120 230 93 S272 105 310 88 S349 94 385 68 S430 78 464 54 S512 61 540 30 S580 36 600 12 L600 170 L0 170Z" fill="url(#chartFill)"/><path className="chart-line" d="M0 146 C30 138 50 153 74 127 S122 135 155 116 S202 120 230 93 S272 105 310 88 S349 94 385 68 S430 78 464 54 S512 61 540 30 S580 36 600 12" fill="none" stroke="var(--chart-blue)" strokeWidth="3" strokeLinecap="round" /></svg><div className="chart-x"><span>Apr 01</span><span>Apr 08</span><span>Apr 15</span><span>Apr 22</span><span>Apr 29</span></div></div></div></div><div className="dash-chart-card source-chart"><div className="chart-header"><div><h4>Workload distribution</h4><span>Inference across services</span></div><span className="chart-menu">•••</span></div><div className="donut-wrap"><div className="donut"><div><strong>84.2k</strong><small>Total tasks</small></div></div></div><div className="donut-legend"><span><i className="legend-blue" /> Copilots <b>42%</b></span><span><i className="legend-violet" /> Automation <b>28%</b></span><span><i className="legend-cyan" /> Pipelines <b>19%</b></span><span><i className="legend-pale" /> Vision <b>11%</b></span></div></div></div><div className="dash-bottom"><div className="dash-table-card"><div className="chart-header"><div><h4>Active deployments</h4><span>Production cluster status</span></div><span className="table-view">View all <ArrowRight size={12} /></span></div><div className="table-scroll"><table><thead><tr><th>SYSTEM</th><th>PLATFORM</th><th>STATUS</th><th>PERFORMANCE</th></tr></thead><tbody>{rows.map(([name, platform, status, performance, initials]) => <tr key={name}><td><span className="table-name"><span className="table-avatar">{initials}</span><span>{name}<small>{platform}</small></span></span></td><td>{platform}</td><td><span className={`status-pill ${status === "Production" ? "status-qualified" : status === "Active" ? "status-new" : "status-progress"}`}>{status}</span></td><td className="table-value">{performance}</td></tr>)}</tbody></table></div></div><div className="dash-funnel"><div className="chart-header"><div><h4>Pipeline execution</h4><span>From data ingest to production output</span></div></div>{[["Data Ingestion", "12,840", "100%"], ["Validation & Cleanse", "8,426", "66%"], ["Model Inference", "5,194", "40%"], ["Automated Action", "4,211", "33%"]].map(([label, number, width], i) => <div className="funnel-row" key={label}><div><span>{label}</span><b>{number}</b></div><div className="funnel-track"><span className={`funnel-fill funnel-${i}`} style={{ width }} /></div></div>)}</div></div></div></div></div></div><p className="dashboard-note">Illustrative command center telemetry · Production demonstration</p></div></section>;
+function About() {
+  const [activeStage, setActiveStage] = useState(0);
+  const [activeBenefit, setActiveBenefit] = useState<number | null>(0);
+  const reduced = useReducedMotion();
+  const currentStep = processSteps[activeStage] ?? processSteps[0];
+
+  if (!currentStep) return null;
+
+  return (
+    <section id="about" className="section about-section">
+      <div className="container">
+        <div className="about-top">
+          <SectionHeading
+            eyebrow="01 / THE PLATFORM"
+            title="Global Reach."
+            accent="Engineered for Impact."
+          />
+          <p className="section-intro reveal">
+            Founded in 2025 by seasoned IT and consulting veterans, LeadSphere Solutions empowers
+            organizations through Information Technology, Human Resources, Learning &amp; Development,
+            and Business Consulting.
+          </p>
+        </div>
+        <div className="about-grid">
+          <div className="journey-panel reveal">
+            <div className="panel-head">
+              <span className="panel-kicker">
+                <span className="status-dot" /> LIVE FRAMEWORK
+              </span>
+              <span className="panel-icon">
+                <Workflow size={19} />
+              </span>
+            </div>
+            <div className="journey-heading">
+              From operational gaps
+              <br />
+              to cohesive impact.
+            </div>
+
+            <div className="journey-list" role="tablist" aria-label="Transformation stages">
+              {processSteps.map((step, i) => {
+                const isSelected = i === activeStage;
+                const displayTitle = `${step.title.charAt(0)}${step.title.slice(1).toLowerCase()}`;
+                return (
+                  <button
+                    key={step.code}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    className={`journey-step ${isSelected ? "journey-step-active" : ""}`}
+                    onClick={() => setActiveStage(i)}
+                  >
+                    <span className="journey-index">0{i + 1}</span>
+                    <span className="journey-node">
+                      <span />
+                    </span>
+                    <span className="journey-label">{displayTitle}</span>
+                    {isSelected ? (
+                      <Check size={16} className="journey-check" aria-hidden="true" />
+                    ) : (
+                      <ArrowRight size={15} className="journey-arrow" aria-hidden="true" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <motion.div
+              key={currentStep.code}
+              initial={reduced ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
+              className="journey-stage-detail"
+              role="tabpanel"
+              aria-label={`${currentStep.title} stage details`}
+            >
+              <div className="journey-stage-meta">
+                <span>{currentStep.timeframe}</span>
+                <span>{currentStep.focus}</span>
+              </div>
+              <p>{currentStep.description}</p>
+              <div className="journey-stage-chips">
+                {currentStep.artifacts.slice(0, 2).map((artifact) => (
+                  <span key={artifact}>{artifact}</span>
+                ))}
+              </div>
+            </motion.div>
+
+            <div className="journey-footer">
+              <span>YOUR TRANSFORMATION, CONNECTED</span>
+              <Link to="/process" className="journey-footer-link">
+                05 STAGES <ArrowUpRight size={12} aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+
+          <div className="benefits-list">
+            {valuePropositions.map(({ title, description }, i) => {
+              const isExpanded = activeBenefit === i;
+              const meta = benefitLinks[i] ?? benefitLinks[0];
+              return (
+                <div
+                  className={`benefit reveal ${isExpanded ? "benefit-active" : ""}`}
+                  key={title}
+                >
+                  <button
+                    type="button"
+                    className="benefit-trigger"
+                    aria-expanded={isExpanded}
+                    onClick={() => {
+                      setActiveBenefit(isExpanded ? null : i);
+                      setActiveStage(meta.stageIndex);
+                    }}
+                  >
+                    <span className="benefit-number">0{i + 1}</span>
+                    <span className="benefit-body">
+                      <h3>{title}</h3>
+                      <p>{description}</p>
+                    </span>
+                    <ArrowUpRight size={19} className="benefit-arrow" aria-hidden="true" />
+                  </button>
+                  {isExpanded && (
+                    <div className="benefit-extra">
+                      <Link to={meta.to} className="benefit-cta">
+                        {meta.ctaLabel} <ArrowRight size={14} aria-hidden="true" />
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
-function UsersIcon() { return <CircleDot size={15} />; }
 
-function Metrics() { const metrics = [[85, "", "%", "Process Automation"], [3.8, "", "×", "Return on AI Investment"], [60, "", "%", "Faster Time-to-Market"], [48, "₹", "L+", "Enterprise Value Created"]] as const; return <section id="results" className="section metrics-section"><div className="metrics-grid-bg" /><div className="container metrics-content"><div className="metrics-title"><SectionHeading eyebrow="05 / PROOF IN THE NUMBERS" title="Transformation," accent="Measured." light /><p className="reveal">We define success in your numbers — efficiency, revenue, and resilience — before we write a line of code.</p></div><div className="metrics-grid">{metrics.map(([value, prefix, suffix, label], i) => <div className="metric-item reveal" key={label} style={{ transitionDelay: `${i * 80}ms` }}><span className="metric-corner">0{i + 1} /</span><strong><Counter value={value} prefix={prefix} suffix={suffix} decimals={value === 3.8 ? 1 : 0} /></strong><span className="metric-label">{label}</span></div>)}</div><p className="sample-note">Measurable client outcomes delivered across production deployments.</p></div></section>; }
+function Services() {
+  return (
+    <section id="services" className="section services-section">
+      <div className="container">
+        <div className="section-heading-row">
+          <SectionHeading
+            eyebrow="02 / WHAT WE DO"
+            title="AI, Technology &"
+            accent="Consulting Services."
+          />
+          <p className="section-intro reveal">
+            End-to-end AI engineering paired with IT, HR, L&amp;D, and Business Consulting to
+            bridge operational gaps across your organization.
+          </p>
+        </div>
+        <div className="services-grid">
+          {services.map(({ id, title, description, icon: Icon }, i) => (
+            <Link to={`/services/${id}`} className="service-card reveal" key={title}>
+              <div className="service-card-top">
+                <span>
+                  0{i + 1} / 0{services.length}
+                </span>
+                <ArrowUpRight size={18} className="service-top-arrow" />
+              </div>
+              <div className="service-icon">
+                <Icon size={28} strokeWidth={1.5} />
+              </div>
+              <div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
+              <div className="service-link">
+                Explore <ArrowRight size={16} />
+              </div>
+            </Link>
+          ))}
+        </div>
+        <div className="text-center mt-10 reveal">
+          <Button variant="brandOutline" className="button-large" asChild>
+            <Link to="/services">
+              <ArrowLabel>Explore All Services &amp; Industries</ArrowLabel>
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
-const cases = [
-  {
-    title: "Medora",
-    subtitle: "Modern Healthcare & Instant AI Care Platform",
-    industry: "DIGITAL HEALTH & TELEMEDICINE",
-    number: "4.9/5",
-    metric: "patient satisfaction rating across 12,400+ reviews",
-    challenge: "Long clinic wait times and confusing triage processes for families needing trusted care",
-    solution: "Instant booking, HIPAA-compliant 24/7 AI companion, and electronic health records",
-    image: "/images/projects/medora.png",
-    liveUrl: "https://medusa-vert-eight.vercel.app?_vercel_share=092q8N21NFWhJssMg3yuHe58MyTyDFuH",
-    className: "case-blue",
-  },
-  {
-    title: "SevaSetu AI",
-    subtitle: "Healthcare Sanctuary for Bharat",
-    industry: "HEALTHCARE & BHARAT",
-    number: "+82%",
-    metric: "faster patient triage & scheme access",
-    challenge: "Language barriers and complex PM-JAY scheme access in rural districts",
-    solution: "Multimodal AI assistant with 12+ regional Indian languages and report OCR",
-    image: "/images/projects/sevasetu.png",
-    liveUrl: "https://health-ai-chatbot-lead-sphere.vercel.app/",
-    className: "case-violet",
-  },
-  {
-    title: "EstateFlow",
-    subtitle: "AI-Powered Brokerage CRM",
-    industry: "REAL ESTATE & CRM",
-    number: "3.2×",
-    metric: "pipeline conversion velocity",
-    challenge: "Scattered buyer communication and manual tour scheduling bottlenecks",
-    solution: "Intelligent pipeline manager with automated follow-up triggers and analytics",
-    image: "/images/projects/estateflow.png",
-    liveUrl: "https://web-crm-production.vercel.app/",
-    className: "case-teal",
-  },
-];
+function Process() {
+  return (
+    <section id="process" className="section process-section">
+      <div className="container">
+        <SectionHeading
+          eyebrow="03 / OUR APPROACH"
+          title="A Proven Path"
+          accent="to Production Impact."
+          description="From initial assessment to continuous enterprise scaling, a disciplined engineering and consulting framework."
+        />
+        <div className="process-track">
+          {processSteps.map(({ title, description, icon: Icon }, i) => (
+            <div
+              className="process-step reveal"
+              key={title}
+              style={{ transitionDelay: `${i * 90}ms` }}
+            >
+              <div className="process-node">
+                <Icon size={21} strokeWidth={1.6} />
+              </div>
+              <span className="process-number">STEP 0{i + 1}</span>
+              <h3>{title}</h3>
+              <p>{description}</p>
+            </div>
+          ))}
+        </div>
+        <div className="text-center mt-12 reveal">
+          <Button variant="brandOutline" className="button-large" asChild>
+            <Link to="/process">
+              <ArrowLabel>Explore Full 5-Phase Process &amp; Deliverables</ArrowLabel>
+            </Link>
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function CaseStudies() {
   return (
@@ -233,7 +471,7 @@ function CaseStudies() {
       <div className="container">
         <div className="section-heading-row">
           <SectionHeading
-            eyebrow="06 / PROVEN IMPACT"
+            eyebrow="04 / PROVEN IMPACT"
             title="Real Deployments."
             accent="Measurable ROI."
           />
@@ -242,7 +480,7 @@ function CaseStudies() {
           </p>
         </div>
         <div className="cases-grid">
-          {cases.map((item, i) => (
+          {caseHighlights.map((item, i) => (
             <article className={`case-card reveal ${item.className} group`} key={item.title}>
               <div className="relative aspect-[16/10] overflow-hidden bg-slate-950 border-b border-border/80">
                 <img
@@ -302,7 +540,7 @@ function CaseStudies() {
                 </div>
 
                 <div className="mt-4 pt-3 border-t border-border flex items-center justify-between">
-                  <span className="text-[10px] font-mono text-muted-foreground font-semibold">0{i + 1} / 05</span>
+                  <span className="text-[10px] font-mono text-muted-foreground font-semibold">0{i + 1} / 07</span>
                   <a
                     href={item.liveUrl}
                     target="_blank"
@@ -319,9 +557,9 @@ function CaseStudies() {
 
         <div className="text-center mt-12 reveal">
           <Button variant="brand" className="button-large" asChild>
-            <a href="/portfolio">
-              <ArrowLabel>Explore All 5 Live Platforms &amp; Architecture Details</ArrowLabel>
-            </a>
+            <Link to="/portfolio">
+              <ArrowLabel>Explore All 7 Live Platforms &amp; Architecture Details</ArrowLabel>
+            </Link>
           </Button>
         </div>
 
@@ -333,16 +571,75 @@ function CaseStudies() {
   );
 }
 
-function Why() { const features = ["Senior ML engineers on every project", "Vendor-neutral cloud architecture", "Measurable KPIs tied to business value", "SOC2 and GDPR compliance guardrails", "Production-grade CI/CD and observability", "Full client ownership of code and models"]; return <section className="section why-section"><div className="container why-grid"><div className="why-art reveal"><div className="why-art-grid" /><div className="why-radar why-radar-outer"/><div className="why-radar why-radar-mid"/><div className="why-radar why-radar-inner"/><div className="why-center"><span className="logo-mark"><span className="logo-core" /></span></div><div className="why-point why-point-1"/><div className="why-point why-point-2"/><div className="why-point why-point-3"/><div className="why-point why-point-4"/><div className="why-art-label">SYSTEMS THAT<br />CREATE MOMENTUM <span>↗</span></div></div><div className="why-content"><SectionHeading eyebrow="07 / THE DIFFERENCE" title="Engineered for Impact." accent="Built to Last." description="Less hype. More engineering. Every engagement with LeadSphere is designed to create lasting operational leverage and measurable ROI." /><div className="why-list">{features.map((feature, i) => <div className="why-feature reveal" key={feature} style={{ transitionDelay: `${i * 65}ms` }}><span className="why-check"><Check size={15} /></span><span>{feature}</span><span className="why-feature-num">0{i + 1}</span></div>)}</div></div></div></section>; }
+function Why() { return <section className="section why-section"><div className="container why-grid"><div className="why-art reveal"><div className="why-art-grid" /><div className="why-radar why-radar-outer" /><div className="why-radar why-radar-mid" /><div className="why-radar why-radar-inner" /><div className="why-center"><span className="logo-mark"><span className="logo-core" /></span></div><div className="why-point why-point-1" /><div className="why-point why-point-2" /><div className="why-point why-point-3" /><div className="why-point why-point-4" /><div className="why-art-label">SYSTEMS THAT<br />CREATE MOMENTUM <span>↗</span></div></div><div className="why-content"><SectionHeading eyebrow="05 / THE DIFFERENCE" title="Why Partner with" accent="LeadSphere Solutions." description={companyMission} /><div className="why-list">{whyPartnerPoints.map((feature, i) => <div className="why-feature reveal" key={feature} style={{ transitionDelay: `${i * 65}ms` }}><span className="why-check"><Check size={15} /></span><span>{feature}</span><span className="why-feature-num">0{i + 1}</span></div>)}</div></div></div></section>; }
 
-const testimonials = [
-  { quote: "LeadSphere took our AI initiative from an exploratory sandbox to an enterprise-grade production engine in under 90 days. The operational impact has been staggering.", name: "Jordan Lee", role: "VP of Engineering", company: "Nova Technologies", initials: "JL" },
-  { quote: "They don't sell vaporware. Every model, data pipeline, and agent they built came with measurable KPIs, rigorous observability, and immediate ROI.", name: "Avery Morgan", role: "Chief Technology Officer", company: "Vertex Labs", initials: "AM" },
-  { quote: "The vendor-neutral approach saved us hundreds of thousands in cloud lock-in. Their senior engineers felt like a direct extension of our core team.", name: "Taylor Chen", role: "Head of Digital Transformation", company: "Orbit Global", initials: "TC" },
-];
-function Testimonials() { const [current, setCurrent] = useState(0); return <section className="section testimonials-section"><div className="container"><div className="section-heading-row"><SectionHeading eyebrow="08 / CLIENT VOICES" title="What Industry" accent="Leaders Say." /><p className="section-intro reveal">Modern enterprises accelerating their digital and AI roadmap with LeadSphere.</p></div><div className="testimonials-grid">{testimonials.map((item, i) => <article className={`testimonial-card reveal ${current === i ? "testimonial-active" : ""}`} key={item.name}><div className="testimonial-stars" aria-label="5 out of 5 stars">★★★★★</div><blockquote>“{item.quote}”</blockquote><div className="testimonial-person"><span className={`testimonial-avatar testimonial-avatar-${i}`}>{item.initials}</span><span><strong>{item.name}</strong><small>{item.role} · {item.company}</small></span><span className="quote-mark">”</span></div></article>)}</div><div className="carousel-controls"><div className="carousel-dots" aria-label="Testimonials">{testimonials.map((item, i) => <Button key={item.name} variant="ghost" size="icon" className={`carousel-dot ${current === i ? "carousel-dot-active" : ""}`} aria-label={`Show testimonial ${i + 1}`} onClick={() => setCurrent(i)} />)}</div><div className="carousel-arrows"><Button variant="brandOutline" size="icon" aria-label="Previous testimonial" onClick={() => setCurrent((current + 2) % 3)}><ArrowRight className="rotate-180" /></Button><Button variant="brandOutline" size="icon" aria-label="Next testimonial" onClick={() => setCurrent((current + 1) % 3)}><ArrowRight /></Button></div></div><p className="testimonial-note">Verified client endorsements across production deployments.</p></div></section>; }
+function FAQs() {
+  return (
+    <section id="faq" className="section testimonials-section">
+      <div className="container">
+        <div className="section-heading-row">
+          <SectionHeading
+            eyebrow="06 / FREQUENT QUESTIONS"
+            title="Frequently Asked"
+            accent="Questions."
+          />
+          <p className="section-intro reveal">
+            Clear answers about our IT Solutions, AI engineering, HR Consulting, Learning &amp;
+            Development, and Business Consulting engagements.
+          </p>
+        </div>
+        <div className="reveal">
+          <FaqAccordion />
+        </div>
+      </div>
+    </section>
+  );
+}
 
-function CTA({ onContact }: { onContact: () => void }) { return <section id="contact" className="cta-section"><div className="cta-grid-bg" /><div className="container cta-content reveal"><div className="eyebrow eyebrow-light"><span className="eyebrow-line" /> LET'S BUILD WHAT'S NEXT</div><h2>Ready to Lead<br />with <span>Enterprise AI?</span></h2><p>Tell us where you want to go. We'll map the fastest, most responsible path to get there — and ship it with you.</p><div className="cta-actions"><Button variant="brand" className="button-large" onClick={onContact}><ArrowLabel>Book a Strategy Call</ArrowLabel></Button><Button variant="darkOutline" className="button-large" asChild><a href="mailto:ceo@lspheres.com">Email Our Architects <ArrowRight size={17} /></a></Button></div><div className="cta-bottom-line"><span>WE REPLY WITHIN ONE BUSINESS DAY</span><span>LEADSPHERE © 2026</span></div></div></section>; }
+function CTA({ onContact }: { onContact: () => void }) {
+  return (
+    <section id="contact" className="cta-section">
+      <div className="cta-grid-bg" />
+      <div className="container cta-content reveal">
+        <div className="eyebrow eyebrow-light">
+          <span className="eyebrow-line" /> LET&apos;S BUILD WHAT&apos;S NEXT
+        </div>
+        <h2>
+          Ready to Lead
+          <br />
+          with <span>Enterprise AI?</span>
+        </h2>
+        <p>
+          Tell us where you want to go. We&apos;ll map the fastest, most responsible path to get
+          there — and ship it with you.
+        </p>
+        <div className="cta-actions flex-wrap justify-center">
+          <Button variant="brand" className="button-large" onClick={onContact}>
+            <ArrowLabel>Book a Strategy Call</ArrowLabel>
+          </Button>
+          <Button
+            variant="brand"
+            className="button-large !bg-[#25D366] hover:!bg-[#20bd5a] !border-white/20 !text-white"
+            asChild
+          >
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+              <WhatsAppIcon size={17} /> Chat on WhatsApp
+            </a>
+          </Button>
+          <Button variant="darkOutline" className="button-large" asChild>
+            <a href="mailto:ceo@lspheres.com">
+              Email Our Architects <ArrowRight size={17} />
+            </a>
+          </Button>
+        </div>
+        <div className="cta-bottom-line">
+          <span>WE REPLY WITHIN ONE BUSINESS DAY</span>
+          <span>LEADSPHERE © 2026</span>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 function Footer({ onContact }: { onContact: () => void }) {
   return (
@@ -374,16 +671,16 @@ function Footer({ onContact }: { onContact: () => void }) {
           <div className="footer-links">
             <div>
               <h3>COMPANY</h3>
-              <a href="/about">About Us</a>
-              <a href="#services">Services</a>
-              <a href="/portfolio">Portfolio</a>
-              <a href="#process">Our Approach</a>
+              <Link to="/about">About Us</Link>
+              <Link to="/services">Services</Link>
+              <Link to="/portfolio">Portfolio</Link>
+              <Link to="/process">Our Approach</Link>
             </div>
             <div>
               <h3>RESOURCES</h3>
-              <a href="#dashboard">Command Center</a>
-              <a href="#results">Results &amp; ROI</a>
-              <a href="/contact">Contact &amp; SLA</a>
+              <a href="#cases">Case Studies</a>
+              <a href="#faq">FAQs</a>
+              <Link to="/contact">Contact &amp; SLA</Link>
             </div>
             <div>
               <h3>CONTACT</h3>
@@ -392,6 +689,9 @@ function Footer({ onContact }: { onContact: () => void }) {
               </a>
               <a href="tel:+919821751538">
                 <Phone size={14} /> +91 9821751538
+              </a>
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                <WhatsAppIcon size={14} /> WhatsApp Chat <ArrowUpRight size={12} />
               </a>
               <a
                 href="https://www.linkedin.com/in/amitk1"
@@ -441,5 +741,5 @@ export default function HomePage() {
     document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, []);
-  return <><Navbar onContact={() => setContactOpen(true)} /><main><Hero onContact={() => setContactOpen(true)} /><TrustBar /><About /><Services /><Process /><Dashboard /><Metrics /><CaseStudies /><Why /><Testimonials /><CTA onContact={() => setContactOpen(true)} /></main><Footer onContact={() => setContactOpen(true)} /><ContactDialog open={contactOpen} onClose={() => setContactOpen(false)} /></>;
+  return <><Navbar onContact={() => setContactOpen(true)} /><main><Hero onContact={() => setContactOpen(true)} /><About /><Services /><Process /><CaseStudies /><Why /><FAQs /><CTA onContact={() => setContactOpen(true)} /></main><Footer onContact={() => setContactOpen(true)} /><ContactDialog open={contactOpen} onClose={() => setContactOpen(false)} /></>;
 }

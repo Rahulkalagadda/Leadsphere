@@ -1,36 +1,50 @@
 import { useState, useEffect } from "react";
 import { motion, useReducedMotion } from "motion/react";
-import { Mail, Phone, Clock, ShieldCheck, Send, CheckCircle2, ChevronDown, MapPin, Linkedin, ArrowUpRight } from "lucide-react";
+import {
+  Mail,
+  Phone,
+  Clock,
+  ShieldCheck,
+  CheckCircle2,
+  MapPin,
+  Linkedin,
+  ArrowUpRight,
+} from "lucide-react";
 import { SiteHeader, ArrowLabel } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
+import { FaqAccordion } from "@/components/FaqAccordion";
+import { WhatsAppIcon } from "@/components/WhatsAppCta";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { WHATSAPP_DISPLAY, WHATSAPP_URL } from "@/data/leadsphere";
 
+const TIMELINE_OPTIONS = [
+  "Immediate (Next 30 days)",
+  "Next Quarter (1–3 months)",
+  "Strategic Planning (3–6 months)",
+  "Exploring Feasibility",
+] as const;
 
-const faqs = [
-  {
-    q: "How quickly can we ship our first production model or pipeline?",
-    a: "Most client engagements follow a 4 to 8-week production sprint. We map bottlenecks in week 1, architect and test solutions in weeks 2-4, and deploy to your cloud with CI/CD and monitoring by week 6.",
-  },
-  {
-    q: "Who owns the intellectual property and model weights?",
-    a: "You retain 100% of the code, fine-tuned weights, embeddings, and infrastructure scripts. We never lock you into proprietary runtimes.",
-  },
-  {
-    q: "How do you guarantee enterprise data privacy and SOC2 compliance?",
-    a: "We deploy models within your VPC and private cloud boundaries. Your enterprise data never crosses external third-party training APIs, and all pipelines adhere to SOC2, HIPAA, and GDPR standards.",
-  },
-  {
-    q: "What cloud providers and tech stacks do you support?",
-    a: "We are vendor-neutral. We build across AWS (Bedrock, SageMaker), Google Cloud (Vertex AI), Microsoft Azure (Azure OpenAI), and hybrid on-premise Kubernetes clusters.",
-  },
-];
+const BUDGET_OPTIONS = [
+  "₹10L - ₹25L ($15k - $30k)",
+  "₹25L - ₹50L ($30k - $60k)",
+  "₹50L+ ($60k+) enterprise",
+  "To be determined",
+] as const;
 
 export default function ContactPage() {
   useEffect(() => {
-    document.title = "Contact Us & Strategy Call — LeadSphere AI";
+    document.title = "Contact Us & Strategy Call — LeadSphere Solutions";
   }, []);
   const [submitted, setSubmitted] = useState(false);
-  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [timeline, setTimeline] = useState<string>(TIMELINE_OPTIONS[0]);
+  const [budget, setBudget] = useState<string>(BUDGET_OPTIONS[0]);
   const reduced = useReducedMotion();
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -38,9 +52,7 @@ export default function ContactPage() {
     const data = new FormData(event.currentTarget);
     const subject = encodeURIComponent(`Enterprise AI Consultation Request — ${data.get("name")}`);
     const body = encodeURIComponent(
-      `Name: ${data.get("name")}\nEmail: ${data.get("email")}\nCompany: ${data.get("company")}\nTimeline: ${data.get(
-        "timeline"
-      )}\nBudget: ${data.get("budget")}\n\nProject Goals:\n${data.get("message")}`
+      `Name: ${data.get("name")}\nEmail: ${data.get("email")}\nCompany: ${data.get("company")}\nTimeline: ${timeline}\nBudget: ${budget}\n\nProject Goals:\n${data.get("message")}`,
     );
 
     window.location.href = `mailto:ceo@lspheres.com?subject=${subject}&body=${body}`;
@@ -83,8 +95,9 @@ export default function ContactPage() {
               transition={{ duration: 0.7, delay: 0.2 }}
               className="mt-6 text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed"
             >
-              Whether you are evaluating practical AI use cases, auditing legacy infrastructure, or scaling
-              multi-agent production systems, our senior practitioners reply within one business day.
+              Whether you are evaluating practical AI use cases, auditing legacy infrastructure, or
+              scaling multi-agent production systems, our senior practitioners reply within one
+              business day.
             </motion.p>
           </div>
         </section>
@@ -99,7 +112,8 @@ export default function ContactPage() {
                 <span className="eyebrow">DIRECT CONTACT</span>
                 <h3 className="text-2xl font-bold tracking-tight">Direct Channels</h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  Skip the sales qualification queue and speak directly with our engineering leadership.
+                  Skip the sales qualification queue and speak directly with our engineering
+                  leadership.
                 </p>
 
                 <div className="space-y-3.5 pt-2">
@@ -121,6 +135,26 @@ export default function ContactPage() {
                   </a>
 
                   <a
+                    href={WHATSAPP_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-4 p-4 rounded-2xl bg-[#25D366]/10 border border-[#25D366]/30 hover:border-[#25D366] transition-all hover:bg-[#25D366]/15 group"
+                  >
+                    <div className="w-10 h-10 rounded-xl bg-[#25D366] text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <WhatsAppIcon size={18} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[10px] font-mono uppercase font-bold text-muted-foreground">
+                        WhatsApp Direct Chat
+                      </div>
+                      <div className="text-sm font-bold text-foreground group-hover:text-[#1ca950] transition-colors flex flex-wrap items-center gap-1">
+                        Chat on WhatsApp ({WHATSAPP_DISPLAY}){" "}
+                        <ArrowUpRight size={13} className="shrink-0" />
+                      </div>
+                    </div>
+                  </a>
+
+                  <a
                     href="tel:+919821751538"
                     className="flex items-center gap-4 p-4 rounded-2xl bg-accent/40 border border-border hover:border-primary/40 transition-all hover:bg-accent/60 group"
                   >
@@ -129,10 +163,10 @@ export default function ContactPage() {
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="text-[10px] font-mono uppercase font-bold text-muted-foreground">
-                        Phone &amp; WhatsApp
+                        Direct Phone
                       </div>
                       <div className="text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                        +91 9821751538
+                        {WHATSAPP_DISPLAY}
                       </div>
                     </div>
                   </a>
@@ -168,12 +202,13 @@ export default function ContactPage() {
                     </div>
                   </a>
 
-
                   <div className="grid grid-cols-2 gap-3 pt-1">
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-accent/30 border border-border">
                       <Clock size={16} className="text-primary shrink-0" />
                       <div>
-                        <div className="text-[9px] font-mono uppercase font-bold text-muted-foreground">SLA</div>
+                        <div className="text-[9px] font-mono uppercase font-bold text-muted-foreground">
+                          SLA
+                        </div>
                         <div className="text-xs font-bold text-foreground">&lt; 1 Business Day</div>
                       </div>
                     </div>
@@ -181,7 +216,9 @@ export default function ContactPage() {
                     <div className="flex items-center gap-3 p-3 rounded-xl bg-accent/30 border border-border">
                       <ShieldCheck size={16} className="text-primary shrink-0" />
                       <div>
-                        <div className="text-[9px] font-mono uppercase font-bold text-muted-foreground">Security</div>
+                        <div className="text-[9px] font-mono uppercase font-bold text-muted-foreground">
+                          Security
+                        </div>
                         <div className="text-xs font-bold text-foreground">Strict NDA</div>
                       </div>
                     </div>
@@ -193,55 +230,32 @@ export default function ContactPage() {
               <div className="rounded-3xl border border-border bg-card p-8 shadow-sm">
                 <span className="eyebrow mb-3">FREQUENT QUESTIONS</span>
                 <h3 className="text-xl font-bold tracking-tight mb-6">Engagement Details</h3>
-
-                <div className="space-y-3">
-                  {faqs.map((faq, idx) => (
-                    <div
-                      key={faq.q}
-                      className="rounded-2xl border border-border overflow-hidden transition-colors"
-                    >
-                      <button
-                        onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
-                        className="w-full text-left p-4 text-xs font-bold flex items-center justify-between gap-3 text-foreground hover:bg-accent/40"
-                      >
-                        <span>{faq.q}</span>
-                        <ChevronDown
-                          size={16}
-                          className={`text-muted-foreground transition-transform duration-200 ${
-                            openFaq === idx ? "rotate-180 text-primary" : ""
-                          }`}
-                        />
-                      </button>
-                      {openFaq === idx && (
-                        <div className="p-4 pt-0 text-xs text-muted-foreground leading-relaxed border-t border-border/40">
-                          {faq.a}
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
+                <FaqAccordion compact />
               </div>
             </div>
 
             {/* Right Column: Interactive Consultation Form */}
             <div className="lg:col-span-7">
-              <div className="rounded-3xl border border-border bg-card p-8 md:p-10 shadow-sm relative overflow-hidden">
+              <div className="rounded-3xl border border-border bg-card p-6 sm:p-8 md:p-10 shadow-sm relative overflow-hidden">
                 <span className="eyebrow mb-3">CONSULTATION REQUEST</span>
                 <h3 className="text-2xl md:text-3xl font-bold tracking-tight mb-2">
                   Tell Us About Your Project
                 </h3>
                 <p className="text-xs md:text-sm text-muted-foreground mb-8">
-                  Fill in the details below and we will prepare a dedicated technical roadmap for your review.
+                  Fill in the details below and we will prepare a dedicated technical roadmap for
+                  your review.
                 </p>
 
                 {submitted ? (
                   <div className="p-8 text-center rounded-2xl bg-primary/10 border border-primary/20 space-y-4">
                     <CheckCircle2 size={48} className="mx-auto text-primary" />
-                    <h4 className="text-xl font-bold text-foreground">Your Email Client Has Been Opened!</h4>
+                    <h4 className="text-xl font-bold text-foreground">
+                      Your Email Client Has Been Opened!
+                    </h4>
                     <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
                       Your project request has been formatted to send directly to{" "}
-                      <strong className="text-foreground">ceo@lspheres.com</strong>. We will review your goals and
-                      reply with an architectural assessment within 24 hours.
+                      <strong className="text-foreground">ceo@lspheres.com</strong>. We will review
+                      your goals and reply with an architectural assessment within 24 hours.
                     </p>
                     <Button variant="brandOutline" onClick={() => setSubmitted(false)}>
                       Submit Another Request
@@ -292,33 +306,51 @@ export default function ContactPage() {
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="space-y-2">
-                        <label className="text-xs font-bold text-foreground uppercase tracking-wider font-mono">
+                        <label
+                          htmlFor="contact-timeline"
+                          className="text-xs font-bold text-foreground uppercase tracking-wider font-mono"
+                        >
                           Target Timeline
                         </label>
-                        <select
-                          name="timeline"
-                          className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                        >
-                          <option value="Immediate (Next 30 days)">Immediate (Next 30 days)</option>
-                          <option value="Next Quarter (1-3 months)">Next Quarter (1-3 months)</option>
-                          <option value="Strategic Planning (3-6 months)">Strategic Planning (3-6 months)</option>
-                          <option value="Exploring Feasibility">Exploring Feasibility</option>
-                        </select>
+                        <Select name="timeline" value={timeline} onValueChange={setTimeline}>
+                          <SelectTrigger
+                            id="contact-timeline"
+                            className="h-[46px] px-4 py-3 rounded-xl border-border bg-background text-sm"
+                          >
+                            <SelectValue placeholder="Select timeline" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {TIMELINE_OPTIONS.map((option) => (
+                              <SelectItem key={option} value={option}>
+                                {option}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
 
                       <div className="space-y-2">
-                        <label className="text-xs font-bold text-foreground uppercase tracking-wider font-mono">
+                        <label
+                          htmlFor="contact-budget"
+                          className="text-xs font-bold text-foreground uppercase tracking-wider font-mono"
+                        >
                           Budget Range
                         </label>
-                        <select
-                          name="budget"
-                          className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
-                        >
-                          <option value="₹10L - ₹25L ($15k - $30k)">₹10L - ₹25L ($15k - $30k)</option>
-                          <option value="₹25L - ₹50L ($30k - $60k)">₹25L - ₹50L ($30k - $60k)</option>
-                          <option value="₹50L+ ($60k+) enterprise">₹50L+ ($60k+) enterprise</option>
-                          <option value="To be determined">To be determined</option>
-                        </select>
+                        <Select name="budget" value={budget} onValueChange={setBudget}>
+                          <SelectTrigger
+                            id="contact-budget"
+                            className="h-[46px] px-4 py-3 rounded-xl border-border bg-background text-sm"
+                          >
+                            <SelectValue placeholder="Select budget range" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {BUDGET_OPTIONS.map((option) => (
+                              <SelectItem key={option} value={option}>
+                                {option}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
 
@@ -335,7 +367,11 @@ export default function ContactPage() {
                       />
                     </div>
 
-                    <Button type="submit" variant="brand" className="w-full py-4 text-sm font-bold shadow-lg">
+                    <Button
+                      type="submit"
+                      variant="brand"
+                      className="w-full py-4 text-sm font-bold shadow-lg"
+                    >
                       <ArrowLabel>Submit Request to ceo@lspheres.com</ArrowLabel>
                     </Button>
 

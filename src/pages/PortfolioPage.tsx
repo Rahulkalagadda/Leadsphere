@@ -10,14 +10,10 @@ import {
   Database,
   ExternalLink,
   Layers,
-  Sparkles,
-  TrendingUp,
-  Zap,
-  Globe,
 } from "lucide-react";
-import { SiteHeader, ArrowLabel } from "@/components/SiteHeader";
+import { PageCtaBanner } from "@/components/PageCtaBanner";
+import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { Button } from "@/components/ui/button";
 
 const categories = ["All", "Generative AI", "Process Automation", "Machine Learning", "Data & Cloud"] as const;
 type Category = (typeof categories)[number];
@@ -130,6 +126,44 @@ const projects: Project[] = [
     liveUrl: "https://cgtmse-69w5.vercel.app/",
     liveBadgeText: "GMS Portal Live",
   },
+  {
+    id: "exp-cosmetics",
+    category: "Process Automation",
+    industry: "BEAUTY & GLOBAL E-COMMERCE",
+    title: "EXP Selections — Seoul Skincare & Beauty Commerce Platform",
+    tagline:
+      "Professional-grade beauty routines powered by innovative labs in Seoul — built for wholesale and retail customers with 24-hour global delivery.",
+    metric: "24h",
+    metricLabel: "global shipment dispatch across wholesale & retail",
+    challenge:
+      "Wholesale and D2C beauty buyers lacked a unified digital storefront with authentic Seoul-lab curation, transparent offers, and direct concierge support.",
+    solution:
+      "Built a multi-tier beauty commerce platform featuring wholesale and retail catalog browsing, wishlist/cart workflows, editorial blog integration, and WhatsApp support.",
+    technologies: ["React", "E-Commerce Catalog", "Wholesale & Retail", "WhatsApp Integration", "Global Fulfillment"],
+    gradientClass: "from-amber-600/20 via-stone-500/10 to-transparent",
+    image: "/images/projects/cosmeticsbydrm.jpg",
+    liveUrl: "https://cosmeticsbydrm.vercel.app/",
+    liveBadgeText: "EXP Live",
+  },
+  {
+    id: "leadsphere-ai-jungle",
+    category: "Generative AI",
+    industry: "AI MEDIA & DIGITAL COMMERCE",
+    title: "LeadSphere AI Jungle — Comics, Books & Transformation Studio",
+    tagline:
+      "Master enterprise Data, Digital & AI Transformation with Dr. Amit Khandelwal and the Jungle Council—featuring uncropped full-sheet comics, Season 1 blueprints, and studio video broadcasts.",
+    metric: "4 Formats",
+    metricLabel: "books, full-sheet comics, podcasts & studio broadcasts",
+    challenge:
+      "Enterprise Data and AI transformation frameworks often feel dense without visual storytelling, structured blueprints, and offline access.",
+    solution:
+      "Built an installable PWA digital studio and commerce vault featuring Canopy and Boardroom themes, Personal Vault bookmarking, and Season 1 live archives.",
+    technologies: ["React", "Installable PWA", "Offline Vault", "Multi-Theme Studio", "Digital Commerce"],
+    gradientClass: "from-emerald-600/20 via-amber-500/10 to-transparent",
+    image: "/images/projects/leadsphere-ecom-comic.jpg",
+    liveUrl: "https://leadsphere-ecom-comic.vercel.app/",
+    liveBadgeText: "AI Jungle Live",
+  },
 ];
 
 export default function PortfolioPage() {
@@ -160,7 +194,7 @@ export default function PortfolioPage() {
               className="hero-badge mx-auto mb-6"
             >
               <span className="badge-pulse" />
-              LIVE DEPLOYMENTS <span className="badge-dot">•</span> 5 PRODUCTION PLATFORMS
+              LIVE DEPLOYMENTS <span className="badge-dot">•</span> {projects.length} PRODUCTION PLATFORMS
             </motion.div>
 
             <motion.h1
@@ -180,35 +214,8 @@ export default function PortfolioPage() {
               transition={{ duration: 0.7, delay: 0.2 }}
               className="mt-6 text-base md:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed"
             >
-              Explore our live enterprise applications across Health AI, CRM intelligence, B2B lead discovery, and financial credit guarantees. Click any project to test the live deployment.
+              Explore our live enterprise applications across Health AI, CRM intelligence, B2B lead discovery, financial credit guarantees, global beauty e-commerce, and AI digital media. Click any project to test the live deployment.
             </motion.p>
-          </div>
-        </section>
-
-        {/* Highlight Stats Bar */}
-        <section className="container mb-16">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 p-6 rounded-3xl border border-border bg-card/60 backdrop-blur-md shadow-sm">
-            {[
-              { label: "Production Platforms", value: "5 Live", icon: Globe },
-              { label: "Patient & User Reach", value: "800M+", icon: Sparkles },
-              { label: "Pipeline Value Tracked", value: "₹500Cr+", icon: TrendingUp },
-              { label: "Average Speedup", value: "10×", icon: Zap },
-            ].map((stat) => {
-              const Icon = stat.icon;
-              return (
-                <div key={stat.label} className="text-center p-3">
-                  <div className="inline-flex p-2 rounded-xl bg-primary/10 text-primary mb-2">
-                    <Icon size={20} />
-                  </div>
-                  <div className="text-2xl md:text-3xl font-extrabold tracking-tight text-foreground font-sans">
-                    {stat.value}
-                  </div>
-                  <div className="text-xs font-medium text-muted-foreground mt-0.5">
-                    {stat.label}
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </section>
 
@@ -272,14 +279,14 @@ export default function PortfolioPage() {
                 </div>
 
                 {/* Content Body */}
-                <div className="relative p-7 md:p-8 flex flex-col flex-1 z-10">
+                <div className="relative p-5 sm:p-7 md:p-8 flex flex-col flex-1 z-10">
                   {/* Title & Tagline */}
                   <div className="mb-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5 font-mono">
                       <span>PROJECT 0{idx + 1}</span>
                       <span className="text-primary font-semibold">{project.category}</span>
                     </div>
-                    <h3 className="text-2xl font-bold tracking-tight mb-2 group-hover:text-primary transition-colors">
+                    <h3 className="text-xl sm:text-2xl font-bold tracking-tight mb-2 group-hover:text-primary transition-colors">
                       <a
                         href={project.liveUrl}
                         target="_blank"
@@ -349,34 +356,14 @@ export default function PortfolioPage() {
           </div>
         </section>
 
-        {/* CTA Banner */}
-        <section className="container mt-20">
-          <div className="cta-banner-box relative rounded-3xl p-8 md:p-14 overflow-hidden text-center shadow-2xl">
-            <div className="cta-grid-bg opacity-30" />
-            <div className="relative z-10 max-w-2xl mx-auto">
-              <span className="eyebrow eyebrow-light justify-center mb-3">
-                LET'S TALK SPECIFICS
-              </span>
-              <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight mb-4 text-white">
-                Have a Complex AI Use Case?
-              </h2>
-              <p className="text-slate-300 text-sm md:text-base mb-8 leading-relaxed">
-                Our staff engineers will review your tech stack and provide a comprehensive feasibility
-                assessment within one business day.
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-4">
-                <Button variant="brand" className="button-large" asChild>
-                  <a href="/contact">
-                    <ArrowLabel>Request Architecture Audit</ArrowLabel>
-                  </a>
-                </Button>
-                <Button variant="darkOutline" className="button-large" asChild>
-                  <a href="mailto:ceo@lspheres.com">Email ceo@lspheres.com</a>
-                </Button>
-              </div>
-            </div>
-          </div>
-        </section>
+        <PageCtaBanner
+          eyebrow="LET'S TALK SPECIFICS"
+          title="Have a Complex AI Use Case?"
+          description="Our staff engineers will review your tech stack and provide a comprehensive feasibility assessment within one business day."
+          primaryLabel="Request Architecture Audit"
+          secondaryLabel="Email ceo@lspheres.com"
+          secondaryTo="mailto:ceo@lspheres.com"
+        />
       </main>
 
       <SiteFooter />
